@@ -5,7 +5,6 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using System.Linq;
-using Newtonsoft.Json;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Drawing;
@@ -31,6 +30,7 @@ namespace _3SharpView
             cbChromaTouch.SelectedIndex = 0;
             cbSkinChoice.SelectedIndex = 0;
             initOverlay();
+            initGyro();
             readFromQueue();
         }
 
@@ -118,11 +118,14 @@ namespace _3SharpView
                     sockConn = new Socket(AddressFamily.InterNetwork,
                      SocketType.Stream,
                      ProtocolType.Tcp);
-                    ConcurrentQueue<inputs> tmpJsonBuffer = new ConcurrentQueue<inputs>();
                     try
                     {
                         sockConn.Connect(ipStr, Int32.Parse(port));
-                        byte[] incBuff = new byte[65535];
+                        byte[] incBuff = new byte[4096];
+                        PacketReader reader = new PacketReader();
+                        inputs last = null;
+                        steering.Reset();
+                        gyroMissing = false;
 
                         //Loop and constantly receive messages.
                         if (sockConn.Connected)
@@ -138,36 +141,23 @@ namespace _3SharpView
                             try
                             {
                                 int bytesRecvd = sockConn.Receive(incBuff);
-                                String jsonValues = Encoding.UTF8.GetString(incBuff.Take(bytesRecvd).ToArray());
-
-                                // Remove last semi-colon.
-                                jsonValues = jsonValues.Remove(jsonValues.Length - 1);
-                                jsonValues = jsonValues.Insert(jsonValues.Length, "]");
-                                jsonValues = jsonValues.Insert(0, "[");
-                                tmpJsonBuffer = JsonConvert.DeserializeObject<ConcurrentQueue<inputs>>(jsonValues);
-                                foreach (inputs input in tmpJsonBuffer)
+                                if (bytesRecvd == 0)
                                 {
-                                    inputs inputCheck;
-                                    if (objInputQueue.TryPeek(out inputCheck) || objInputQueue.Count < 1)
+                                    throw new SocketException(); // the 3DS closed the connection
+                                }
+                                foreach (inputs input in reader.Feed(incBuff, bytesRecvd))
+                                {
+                                    gyroMissing = !input.hasGyro;
+                                    steering.Add(input);
+                                    // Only redraw the buttons and pads when they changed.
+                                    if (last == null || last.btn != input.btn
+                                        || last.cp_x != input.cp_x || last.cp_y != input.cp_y
+                                        || last.tp_x != input.tp_x || last.tp_y != input.tp_y)
                                     {
-                                        // If the queue is empty add, or if the new input does not equal the same, add to queue.
-                                        if (inputCheck == null || (inputCheck.btn != input.btn))
-                                        {
-                                            objInputQueue.Enqueue(input);
-                                        }
+                                        objInputQueue.Enqueue(input);
+                                        last = input;
                                     }
                                 }
-                                incBuff = new byte[65535];
-                            }
-                            catch (JsonReaderException)
-                            {
-                                // Reset state.
-                                incBuff = new byte[65535];
-                            }
-                            catch (JsonSerializationException)
-                            {
-                                // Reset state.
-                                incBuff = new byte[65535];
                             }
                             catch (SocketException)
                             {
@@ -179,6 +169,7 @@ namespace _3SharpView
                                     lblCpX.Text = "Circle Pad X: ";
                                     lblCpY.Text = "Circle Pad Y: ";
                                 }));
+                                break;
                             }
                             catch (Exception ex)
                             {
@@ -238,7 +229,7 @@ namespace _3SharpView
                     // Read and update graphics.
                     while (objInputQueue.TryDequeue(out inputs singleInput))
                     {
-                        bitArray = ToBits(singleInput.btn + singleInput.ir_btn, 16);
+                        bitArray = ToBits(singleInput.btn, 16);
                         updateOverlay(bitArray, singleInput);
                         // For each true, grab the index and assign to button. 
                         // Button will draw dependent on index returned?
@@ -550,9 +541,13 @@ namespace _3SharpView
         public int cp_y { get; set; }
         public int tp_x { get; set; }
         public int tp_y { get; set; }
-        public uint ir_btn { get; set; }
         public int cpp_x { get; set; }
         public int cpp_y { get; set; }
+        public byte seq { get; set; }
+        public bool hasGyro { get; set; }
+        public short gyro_x { get; set; }
+        public short gyro_y { get; set; }
+        public short gyro_z { get; set; }
     }
 
     public class btns
