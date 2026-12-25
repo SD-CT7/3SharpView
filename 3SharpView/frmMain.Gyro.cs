@@ -29,7 +29,7 @@ namespace _3SharpView
             Func<int, int, int, int, Rectangle> area = (x, y, w, h) => new Rectangle(
                 (int)(x * scale.Width), (int)(y * scale.Height), (int)(w * scale.Width), (int)(h * scale.Height));
 
-            handleNormal = new HandleView(image) { Bounds = area(752, 120, 68, 68) };
+            handleNormal = new HandleView(image) { Bounds = area(752, 120, 68, 68), Visible = false };
             lblGyro = new Label { AutoSize = true, Location = area(752, 190, 0, 0).Location, Text = "Gyro: -" };
 
             ComboBox cbAxis = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Bounds = area(588, 290, 70, 23) };
@@ -39,7 +39,7 @@ namespace _3SharpView
             CheckBox chkInvert = new CheckBox { Text = "Invert", Bounds = area(668, 290, 70, 23) };
             chkInvert.CheckedChanged += (s, e) => steering.Invert = chkInvert.Checked;
             Button btnCenter = new Button { Text = "Center", Bounds = area(744, 290, 75, 23) };
-            btnCenter.Click += (s, e) => steering.Reset();
+            btnCenter.Click += (s, e) => steering.Center();
 
             Control[] added = { handleNormal, lblGyro, cbAxis, chkInvert, btnCenter };
             Controls.AddRange(added);
@@ -47,7 +47,7 @@ namespace _3SharpView
 
             if (pnlOverlay != null)
             {
-                handleOverlay = new HandleView(image) { Bounds = area(128, 55, 64, 64) };
+                handleOverlay = new HandleView(image) { Bounds = area(128, 55, 64, 64), Visible = false };
                 addOverlayControl(handleOverlay);
                 handleOverlay.BringToFront();
                 // Visible button next to Connect, so no need to leave overlay mode.
@@ -56,20 +56,26 @@ namespace _3SharpView
                     Name = "btnOverlayCenter", Text = "Center", Bounds = area(262, 17, 66, 23),
                     UseVisualStyleBackColor = true,
                 };
-                btnOverlayCenter.Click += (s, e) => steering.Reset();
+                btnOverlayCenter.Click += (s, e) => steering.Center();
                 pnlOverlay.Controls.Add(btnOverlayCenter); // no drag handler, it must click
                 pnlOverlay.ContextMenuStrip.Items.Insert(0,
-                    new ToolStripMenuItem("Center handle", null, (s, e) => steering.Reset()));
+                    new ToolStripMenuItem("Center handle", null, (s, e) => steering.Center()));
             }
 
             Timer timer = new Timer { Interval = 16 };
             timer.Tick += (s, e) =>
             {
                 float angle = (float)steering.Angle;
+                bool visible = steering.Visible;
                 handleNormal.Angle = angle;
-                if (handleOverlay != null) handleOverlay.Angle = angle;
+                handleNormal.Visible = visible;
+                if (handleOverlay != null)
+                {
+                    handleOverlay.Angle = angle;
+                    handleOverlay.Visible = visible;
+                }
                 lblGyro.Text = gyroMissing ? "Update 3input"
-                    : steering.Calibrating ? "Hold still..." : "Gyro: " + angle.ToString("0");
+                    : visible ? "Gyro: " + angle.ToString("0") : "D-Up: show";
             };
             timer.Start();
         }
