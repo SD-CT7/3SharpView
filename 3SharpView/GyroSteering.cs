@@ -15,7 +15,7 @@ namespace _3SharpView
         public const double MaxAngle = 180.0;
 
         private readonly object gate = new object();
-        private GyroAxis axis = GyroAxis.Roll;
+        private GyroAxis axis = GyroAxis.Yaw;
         private bool invert;
         private double angle, bias, sum;
         private int samples, lastSeq = -1;
@@ -67,6 +67,8 @@ namespace _3SharpView
                 }
 
                 double dps = (raw - bias) / UnitsPerDps;
+                // On real hardware, turning the wheel right gives a negative yaw rate.
+                if (axis == GyroAxis.Yaw) dps = -dps;
                 if (Math.Abs(dps) < DeadZoneDps) return;
                 angle += (invert ? -dps : dps) * frames / PacketHz;
                 angle = Math.Max(-MaxAngle, Math.Min(MaxAngle, angle));

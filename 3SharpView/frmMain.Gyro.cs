@@ -34,7 +34,7 @@ namespace _3SharpView
 
             ComboBox cbAxis = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Bounds = area(588, 290, 70, 23) };
             cbAxis.Items.AddRange(new object[] { GyroAxis.Roll, GyroAxis.Pitch, GyroAxis.Yaw });
-            cbAxis.SelectedIndex = 0;
+            cbAxis.SelectedItem = steering.Axis;
             cbAxis.SelectedIndexChanged += (s, e) => steering.Axis = (GyroAxis)cbAxis.SelectedItem;
             CheckBox chkInvert = new CheckBox { Text = "Invert", Bounds = area(668, 290, 70, 23) };
             chkInvert.CheckedChanged += (s, e) => steering.Invert = chkInvert.Checked;
