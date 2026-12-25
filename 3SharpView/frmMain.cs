@@ -30,6 +30,7 @@ namespace _3SharpView
             cbChromaScreen.SelectedIndex = 0;
             cbChromaTouch.SelectedIndex = 0;
             cbSkinChoice.SelectedIndex = 0;
+            initOverlay();
             readFromQueue();
         }
 
@@ -238,6 +239,7 @@ namespace _3SharpView
                     while (objInputQueue.TryDequeue(out inputs singleInput))
                     {
                         bitArray = ToBits(singleInput.btn + singleInput.ir_btn, 16);
+                        updateOverlay(bitArray, singleInput);
                         // For each true, grab the index and assign to button. 
                         // Button will draw dependent on index returned?
                         // There will have to be a link from location to button as well on the viewer.
