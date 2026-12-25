@@ -50,6 +50,14 @@ namespace _3SharpView
                 handleOverlay = new HandleView(image) { Bounds = area(128, 55, 64, 64) };
                 addOverlayControl(handleOverlay);
                 handleOverlay.BringToFront();
+                // Visible button next to Connect, so no need to leave overlay mode.
+                Button btnOverlayCenter = new Button
+                {
+                    Name = "btnOverlayCenter", Text = "Center", Bounds = area(262, 17, 66, 23),
+                    UseVisualStyleBackColor = true,
+                };
+                btnOverlayCenter.Click += (s, e) => steering.Reset();
+                pnlOverlay.Controls.Add(btnOverlayCenter); // no drag handler, it must click
                 pnlOverlay.ContextMenuStrip.Items.Insert(0,
                     new ToolStripMenuItem("Center handle", null, (s, e) => steering.Reset()));
             }
